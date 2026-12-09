@@ -297,6 +297,9 @@ loose as it gets.
 | :---: | :-------------: | :---: |
 | <img alt="voronoi with no jitter" src="https://raw.githubusercontent.com/crystal-actions/contributor-mural/main/examples/variants/voronoi-jitter-0.svg" width="200"> | <img alt="voronoi with default jitter" src="https://raw.githubusercontent.com/crystal-actions/contributor-mural/main/examples/variants/voronoi-jitter-5.svg" width="200"> | <img alt="voronoi with maximum jitter" src="https://raw.githubusercontent.com/crystal-actions/contributor-mural/main/examples/variants/voronoi-jitter-8.svg" width="200"> |
 
+If small changes to the cell boundaries keep opening PRs, see
+[Reducing automated mural updates](#reducing-automated-mural-updates).
+
 ### Stencil
 
 The wall as a word: avatars fill the lit pixels of `text` set in a built-in 5×7 face, and
@@ -946,6 +949,31 @@ corrected in the same run that changes the file:
 Both are whole numbers. A `.png` reports the size of the rasterized file, so `png.scale`
 is already accounted for; an `.svg` reports its own size, rounded up when a style lands
 on a fractional one.
+
+### Reducing automated mural updates
+
+Contribution counts affect the default `sort: weight` order and the size of Voronoi
+cells. A change in weight ranks can move cell boundaries by a fraction of a pixel
+even when the same people appear in the same order. That alone changes the SVG.
+
+To keep contribution counts out of the layout, set these options in your mural config.
+
+```yaml
+style: voronoi
+sort: login
+voronoi:
+  weight_influence: 0
+```
+
+This orders contributors by login and disables weight-based cell sizing. If you set
+`limit`, login order also determines which contributors fill the spots after curated users.
+
+If you want to keep the weighted layout, run the workflow on a weekly schedule to batch
+updates. For finer control, set `no_commit: true` and compare the generated SVG with the
+published one before committing or opening a PR. A comparison can ignore tiny coordinate
+changes while still catching changes to the contributor list, avatars, or profile links.
+Read the files directly in that step. The `changed` output reports whether the action
+pushed a commit and is always `false` with `no_commit: true`.
 
 ## Full config reference
 

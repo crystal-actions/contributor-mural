@@ -676,8 +676,10 @@ describe ContributorMural::Runner do
       exclude: [alpha]
       YAML
 
-    run_in_tmp(yaml) do |exit_code, _outputs, workspace|
+    seed = ->(workspace : String) do
       File.write(File.join(workspace, "wall.svg"), "PRECIOUS")
+    end
+    run_in_tmp(yaml, before: seed) do |exit_code, _outputs, workspace|
       exit_code.should eq(1)
       File.read(File.join(workspace, "wall.svg")).should eq("PRECIOUS")
       ContributorMural::Annotations.io.to_s.should contain("no users to render")
@@ -697,6 +699,42 @@ describe ContributorMural::Runner do
       exit_code.should eq(1)
       File.exists?(File.join(workspace, "first.svg")).should be_false
       ContributorMural::Annotations.io.to_s.should contain("no rasterizer is available")
+    end
+  end
+
+  it "keeps earlier outputs when a later destination is blocked on disk" do
+    {"second.svg", "art/second.svg"}.each do |path|
+      yaml = "outputs:\n  - path: first.svg\n  - path: #{path}\nusers:\n  - login: alpha"
+      source = FakeAvatarSource.new
+      seed = ->(workspace : String) do
+        File.write(File.join(workspace, "first.svg"), "previous mural")
+        if path == "second.svg"
+          Dir.mkdir(File.join(workspace, path))
+        else
+          File.write(File.join(workspace, "art"), "in the way")
+        end
+        nil
+      end
+
+      run_in_tmp(yaml, source, before: seed) do |exit_code, outputs, workspace|
+        exit_code.should eq(1)
+        File.read(File.join(workspace, "first.svg")).should eq("previous mural")
+        ContributorMural::Annotations.io.to_s.should contain("could not write #{path}")
+        source.fetch_count.should eq(0)
+        outputs.should be_empty
+      end
+    end
+  end
+
+  it "rejects a destination that is also another output's parent directory" do
+    ["wall.svg", "wall.svg/nested.svg"].permutations.each do |paths|
+      yaml = "outputs:\n  - path: #{paths[0]}\n  - path: #{paths[1]}\nusers:\n  - login: alpha"
+      run_in_tmp(yaml) do |exit_code, outputs, workspace|
+        exit_code.should eq(1)
+        File.exists?(File.join(workspace, "wall.svg")).should be_false
+        ContributorMural::Annotations.io.to_s.should contain("parent directory")
+        outputs.should be_empty
+      end
     end
   end
 

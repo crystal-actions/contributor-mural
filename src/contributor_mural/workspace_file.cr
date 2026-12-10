@@ -12,6 +12,9 @@ module ContributorMural
       Unreadable
     end
 
+    class DestinationError < Exception
+    end
+
     class Error < Exception
       getter failure : Failure
 
@@ -53,11 +56,11 @@ module ContributorMural
     # file it had just changed.
     def self.destination(workspace : String, path : String) : String?
       full = File.join(workspace, path)
-      # A dangling link leads wherever it says, and nothing exists to resolve.
-      return if File.symlink?(full) && !File.exists?(full)
       probe = full
       rest = [] of String
       until File.exists?(probe)
+        # A dangling link cannot be resolved, even when it is a parent.
+        return if File.symlink?(probe)
         rest.unshift(File.basename(probe))
         probe = File.dirname(probe)
       end
@@ -68,6 +71,12 @@ module ContributorMural
       # A link into git's own directory is inside the checkout and still the
       # one place a generated file must never go: it overwrote `.git/config`.
       return if relative.split(File::SEPARATOR).any? { |part| part.downcase == ".git" }
+
+      if rest.empty?
+        raise DestinationError.new("destination is not a regular file") unless File.file?(target)
+      elsif !File.directory?(probe)
+        raise DestinationError.new("parent #{probe.inspect} is not a directory")
+      end
       relative
     end
 

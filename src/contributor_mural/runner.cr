@@ -45,15 +45,9 @@ module ContributorMural
       mask = trace_silhouette if targets.any? { |_path, style, _mode| style.silhouette? }
       warn_unhonored_scale(targets)
       warn_inert_weave(targets)
-      # Every destination is settled before anything is fetched or written: a
-      # link that leads somewhere it must not would otherwise stop the run after
-      # the outputs before it were already overwritten.
+      # Check every destination before fetching avatars or replacing any mural.
       destinations = targets.to_h { |path, _style, _mode| {path, destination(path)} }
-      # Two outputs a symlink leads to one file: the second would overwrite
-      # the first and both would still be reported as written.
-      if destinations.values.uniq!.size != destinations.size
-        raise OutputError.new("two outputs lead to the same file through a symlink: #{destinations.keys.join(", ")}")
-      end
+      validate_destinations(destinations)
 
       users = Resolver.resolve(@config, fetch_api_users)
       if users.empty?
@@ -154,8 +148,23 @@ module ContributorMural
     private def destination(path : String) : String
       WorkspaceFile.destination(@workspace, path) ||
         raise OutputError.new("refusing to write #{path}: it leads outside the repository or into .git through a symlink")
-    rescue ex : File::Error
+    rescue ex : File::Error | WorkspaceFile::DestinationError
       raise OutputError.new("could not write #{path}: #{ex.message}")
+    end
+
+    private def validate_destinations(destinations : Hash(String, String)) : Nil
+      paths_by_destination = destinations.invert
+      if paths_by_destination.size != destinations.size
+        raise OutputError.new("two outputs lead to the same file through a symlink: #{destinations.keys.join(", ")}")
+      end
+
+      paths_by_destination.each do |destination, path|
+        Path[destination].each_parent do |parent|
+          if parent_output = paths_by_destination[parent.to_s]?
+            raise OutputError.new("could not write #{path}: its parent directory is also output #{parent_output}")
+          end
+        end
+      end
     end
 
     private def target_mode(path : String, mode_override : ThemeMode?) : ThemeMode

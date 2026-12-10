@@ -14,10 +14,6 @@ require "./spec_helper"
 private ENV_VARS = %w[INPUT_CONFIG INPUT_TOKEN INPUT_NO_COMMIT INPUT_COMMIT_MESSAGE
   GITHUB_WORKSPACE GITHUB_TOKEN GITHUB_ACTIONS GITHUB_OUTPUT GITHUB_REPOSITORY]
 
-# One-pixel-ish PNG. Nothing reads the bytes — the local reader keys off the
-# extension and the embedder base64s whatever it is handed.
-private AVATAR = Bytes[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01]
-
 private record CLIRun, code : Int32, log : String, workspace : String
 
 # Runs the CLI against a throwaway workspace holding `config` (written as
@@ -27,7 +23,7 @@ private def run_cli(config : String?, args : Array(String)? = nil,
                     env : Hash(String, String) = {} of String => String, &) : Nil
   workspace = File.tempname("mural_cli")
   Dir.mkdir_p(workspace)
-  File.write(File.join(workspace, "avatar.png"), AVATAR)
+  FileUtils.cp(SpecHelper.fixture("silhouette", "ell.png"), File.join(workspace, "avatar.png"))
   config_path = File.join(workspace, "mural.yml")
   File.write(config_path, config) if config
 

@@ -148,17 +148,47 @@ describe ContributorMural::HTTPAvatarSource do
   end
 
   describe "local avatars" do
-    it "reads workspace-relative files with extension-based content types" do
+    it "detects the raster type of a workspace-relative file from its bytes" do
       workspace = File.tempname("mural_avatars")
       Dir.mkdir_p(File.join(workspace, "assets"))
-      File.write(File.join(workspace, "assets/logo.webp"), "WEBPDATA")
+      png = File.read(SpecHelper.fixture("silhouette", "ell.png"))
+      File.write(File.join(workspace, "assets/logo.webp"), png)
       begin
         source = avatar_source(workspace)
         user = user_with("assets/logo.webp")
         source.url_for(user, 64).should eq("file:assets/logo.webp")
         bytes, content_type = source.fetch(user, 64)
-        String.new(bytes).should eq("WEBPDATA")
-        content_type.should eq("image/webp")
+        bytes.should eq(png.to_slice)
+        content_type.should eq("image/png")
+      ensure
+        FileUtils.rm_rf(workspace)
+      end
+    end
+
+    it "rejects non-image files with an image extension" do
+      workspace = File.tempname("mural_avatars")
+      Dir.mkdir(workspace)
+      begin
+        File.write(File.join(workspace, "logo.png"), "placeholder text")
+        File.write(File.join(workspace, "logo.svg"), "placeholder text")
+        source = avatar_source(workspace)
+        {"logo.png", "logo.svg"}.each do |path|
+          expect_raises(ContributorMural::AvatarError, "local avatar is not an image: #{path}") do
+            source.fetch(user_with(path), 64)
+          end
+        end
+      ensure
+        FileUtils.rm_rf(workspace)
+      end
+    end
+
+    it "keeps support for workspace-relative SVG avatars" do
+      workspace = File.tempname("mural_avatars")
+      Dir.mkdir(workspace)
+      begin
+        svg = File.read(SpecHelper.fixture("silhouette", "ell.svg"))
+        File.write(File.join(workspace, "logo.svg"), svg)
+        avatar_source(workspace).fetch(user_with("logo.svg"), 64).should eq({svg.to_slice, "image/svg+xml"})
       ensure
         FileUtils.rm_rf(workspace)
       end

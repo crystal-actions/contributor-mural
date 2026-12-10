@@ -134,11 +134,14 @@ module ContributorMural
 
     # Reads a workspace-relative avatar.
     private def read_local(path : String) : {Bytes, String}
-      content_type = CONTENT_TYPES[File.extname(path).downcase]?
-      unless content_type
+      declared = CONTENT_TYPES[File.extname(path).downcase]?
+      unless declared
         raise AvatarError.new("unsupported local avatar type: #{path} (use #{CONTENT_TYPES.keys.join("/")})")
       end
-      {WorkspaceFile.read(@workspace, path, MAX_BYTES), content_type}
+      body = WorkspaceFile.read(@workspace, path, MAX_BYTES)
+      content_type = detect_image_type(body, declared) ||
+                     raise AvatarError.new("local avatar is not an image: #{path}")
+      {body, content_type}
     rescue ex : WorkspaceFile::Error
       case ex.failure
       in .missing?    then raise AvatarError.new("local avatar not found: #{path}", 404)
@@ -233,18 +236,20 @@ module ContributorMural
     # person's face — a broken image, committed, with the kept face never
     # salvaged and `fail_on_missing` never told. Raised without a status, so a
     # transient page like that is retried.
-    #
-    # SVG has no magic number, so it is the one type the header still decides,
-    # and only for a body that is an SVG document.
     private def image_content_type(response : HTTP::Client::Response, body : Bytes, url : String) : String
-      if sniffed = ContributorMural.sniff_image(body)
-        return sniffed
-      end
       # The raw header: `response.content_type` parses the value and raises
       # MIME::Error on malformed input.
       declared = response.headers["Content-Type"]?.try(&.split(';').first.strip.downcase)
-      return "image/svg+xml" if declared == "image/svg+xml" && String.new(body).includes?("<svg")
-      raise AvatarError.new("not an image (#{declared || "no content type"}, #{body.size} bytes): #{url}")
+      detect_image_type(body, declared) ||
+        raise AvatarError.new("not an image (#{declared || "no content type"}, #{body.size} bytes): #{url}")
+    end
+
+    # Only consider SVG when the file extension or HTTP header declares it.
+    private def detect_image_type(body : Bytes, declared : String?) : String?
+      if sniffed = ContributorMural.sniff_image(body)
+        return sniffed
+      end
+      declared if declared == "image/svg+xml" && String.new(body).includes?("<svg")
     end
 
     # Redirects must stay on https and off the internal network: the response

@@ -118,6 +118,62 @@ describe ContributorMural::GitHubApi do
     end
   end
 
+  it "follows repository redirects for each page and keeps the API authorization" do
+    redirected = [] of {String, String?}
+    first = (1..100).map { |index| contributor_json("user#{index}", 1) }.join(",")
+    server = HTTP::Server.new do |context|
+      request = context.request
+      if request.path == "/repos/o/old/contributors"
+        context.response.status_code = 301
+        target = "/repositories/123/contributors?#{request.query}"
+        context.response.headers["Location"] = request.query_params["page"] == "1" ? target : "http://#{request.headers["Host"]}#{target}"
+      else
+        redirected << {request.path, request.headers["Authorization"]?}
+        context.response.print(request.query_params["page"] == "1" ? "[#{first}]" : "[#{contributor_json("last", 1)}]")
+      end
+    end
+    address = server.bind_unused_port("127.0.0.1")
+    spawn { server.listen }
+    begin
+      api = github_api("spec-token", options_from("contributors:\n  max: 500"), api_base: "http://#{address}")
+      users = api.contributors("o/old")
+      users.size.should eq(101)
+      users.last.login.should eq("last")
+      redirected.should eq([{"/repositories/123/contributors", "Bearer spec-token"}] * 2)
+    ensure
+      server.close
+    end
+  end
+
+  it "rejects a REST redirect to a different origin" do
+    with_api_server({} of Int32 => String) do |other_origin, received|
+      headers = HTTP::Headers{"Location" => "#{other_origin}/repositories/123/contributors"}
+      with_api_server({} of Int32 => String, 302, headers) do |base, seen|
+        api = github_api("spec-token", api_base: base)
+        expect_raises(ContributorMural::ApiError, "redirect to a different origin") { api.contributors("o/old") }
+        seen.size.should eq(1)
+        received.should be_empty
+      end
+    end
+  end
+
+  it "reports a REST redirect without a Location header" do
+    with_api_server({} of Int32 => String, 301) do |base, seen|
+      api = github_api(api_base: base)
+      expect_raises(ContributorMural::ApiError, "redirect without a Location header") { api.contributors("o/old") }
+      seen.size.should eq(1)
+    end
+  end
+
+  it "bounds a chain of repeated REST redirects" do
+    headers = HTTP::Headers{"Location" => "/repositories/123/contributors"}
+    with_api_server({} of Int32 => String, 307, headers) do |base, seen|
+      api = github_api(api_base: base)
+      expect_raises(ContributorMural::ApiError, "too many redirects") { api.contributors("o/old") }
+      seen.size.should eq(6)
+    end
+  end
+
   it "stops at max" do
     first_page = (1..100).map { |index| contributor_json("user#{index}", 1) }.join(",")
     pages = {1 => "[#{first_page}]", 2 => "[#{contributor_json("ignored", 1)}]"}

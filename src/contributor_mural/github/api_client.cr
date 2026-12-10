@@ -38,8 +38,9 @@ module ContributorMural
   # Fetches users from the GitHub REST and GraphQL APIs. Contribution counts
   # and sponsor tier amounts become user weights.
   class GitHubApi < GitHubSource
-    PER_PAGE     = 100
-    MAX_ATTEMPTS =   3
+    PER_PAGE      = 100
+    MAX_ATTEMPTS  =   3
+    MAX_REDIRECTS =   5
 
     # How many pages of one collection may be in flight together. Enough that a
     # thousand stargazers stop being ten round trips in a row, low enough to
@@ -408,10 +409,40 @@ module ContributorMural
     # header the pagination plan is built from.
     private def get_response(url : String, context : String) : HTTP::Client::Response
       with_retries(context) do
-        response = @pool.get(url, headers)
-        check_status(response, context)
-        response
+        get_following_redirects(url, context)
       end
+    end
+
+    private def get_following_redirects(url : String, context : String) : HTTP::Client::Response
+      request_headers = headers
+      (MAX_REDIRECTS + 1).times do |hop|
+        response = @pool.get(url, request_headers)
+        unless {301, 302, 303, 307, 308}.includes?(response.status_code)
+          check_status(response, context)
+          return response
+        end
+        break if hop == MAX_REDIRECTS
+
+        location = response.headers["Location"]?.try(&.strip.presence) ||
+                   raise ApiError.new("#{context}: GitHub API redirect without a Location header")
+        url = redirect_url(url, location, context)
+      end
+      raise ApiError.new("#{context}: too many redirects from the GitHub API")
+    end
+
+    private def redirect_url(url : String, location : String, context : String) : String
+      current = URI.parse(url)
+      target = current.resolve(location)
+      default_port = current.scheme == "https" ? 443 : 80
+      # REST requests carry the configured token. Keep it on the API origin.
+      same_origin = target.scheme == current.scheme && target.host.try(&.downcase) == current.host.try(&.downcase) &&
+                    (target.port || default_port) == (current.port || default_port)
+      if !same_origin || target.user || target.password
+        raise ApiError.new("#{context}: refusing a GitHub API redirect to a different origin or with credentials")
+      end
+      target.to_s
+    rescue URI::Error | ArgumentError
+      raise ApiError.new("#{context}: GitHub API sent an invalid redirect URL")
     end
 
     private def with_retries(context : String, & : -> T) : T forall T

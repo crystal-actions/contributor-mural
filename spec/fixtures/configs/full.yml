@@ -49,6 +49,9 @@ mosaic:
   tiers: [4, 2, 1]
   gap: 3
 
+interaction:
+  hover: spotlight
+
 theme:
   background: "#0d1117"
   label_color: "#8b949e"

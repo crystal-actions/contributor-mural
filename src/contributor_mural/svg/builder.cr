@@ -43,10 +43,12 @@ module ContributorMural
       value.to_s
     end
 
-    def self.document(width : Int | Float64, height : Int | Float64,
+    def self.document(width : Int | Float64, height : Int | Float64, css_class : String? = nil,
                       & : String::Builder ->) : String
       String.build do |io|
-        io << %(<svg xmlns="http://www.w3.org/2000/svg" width="#{num(width)}" height="#{num(height)}" viewBox="0 0 #{num(width)} #{num(height)}">\n)
+        io << %(<svg xmlns="http://www.w3.org/2000/svg" width="#{num(width)}" height="#{num(height)}" viewBox="0 0 #{num(width)} #{num(height)}")
+        io << %( class="#{escape(css_class)}") if css_class
+        io << ">\n"
         yield io
         io << "</svg>\n"
       end

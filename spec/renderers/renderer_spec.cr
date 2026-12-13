@@ -93,6 +93,40 @@ describe ContributorMural::Renderer do
   end
 
   describe "#render" do
+    it "leaves the original SVG intact when hover is disabled" do
+      original = render_grid(config_for, nil)
+      original.should_not contain("mural-spotlight")
+      disabled = config_for("users: [{login: alpha}]\ninteraction: {hover: none}")
+      render_grid(disabled, nil).should eq(original)
+    end
+
+    it "scopes spotlight to links and preserves links and titles in every theme mode" do
+      config = config_for(<<-YAML)
+        interaction: {hover: spotlight}
+        users:
+          - login: alpha
+            name: A & B
+            role: Designer
+            link: https://example.org/?x=1&y=2
+          - login: bravo
+        YAML
+      ContributorMural::ThemeMode.each do |mode|
+        svg = render_grid(config, mode)
+        svg.should contain(%(class="mural-spotlight"))
+        svg.should contain("cursor: pointer")
+        svg.should contain("transition: opacity 150ms")
+        svg.should contain("@media (hover: hover)")
+        svg.should contain(".mural-spotlight:has(> a:hover)")
+        svg.should contain(".mural-spotlight:has(> a:focus-visible)")
+        svg.should contain("a:focus-visible { outline:")
+        svg.should contain("@media (prefers-reduced-motion: reduce)")
+        svg.should contain("transition: none")
+        svg.should contain(%(<a href="https://example.org/?x=1&amp;y=2" target="_blank">))
+        svg.should contain("<title>A &amp; B (@alpha) · Designer</title>")
+        svg.should contain(%(<a href="https://github.com/bravo" target="_blank">))
+      end
+    end
+
     # Several styles carry state across a document: section ordinals that salt
     # the jitter, a colour cycle, generated clip-path ids, a cached pack. All of
     # it has to be cleared before the next document, or a renderer used twice

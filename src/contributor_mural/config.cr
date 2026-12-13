@@ -109,6 +109,7 @@ module ContributorMural
     property metro : MetroConfig = MetroConfig.new
     property pebble : PebbleConfig = PebbleConfig.new
     property theme : ThemeConfig = ThemeConfig.new
+    property interaction : InteractionConfig = InteractionConfig.new
     property png : PngConfig = PngConfig.new
 
     def self.empty : Config
@@ -251,18 +252,20 @@ module ContributorMural
 
       values =
         case match[1]
-        when "Style"     then Style.names
-        when "Shape"     then Shape.names
-        when "SortMode"  then SortMode.names
-        when "ThemeMode" then ThemeMode.names
-        when "Ink"       then Ink.names
-        else                  [] of String
+        when "Style"       then Style.names
+        when "Shape"       then Shape.names
+        when "SortMode"    then SortMode.names
+        when "ThemeMode"   then ThemeMode.names
+        when "HoverEffect" then HoverEffect.names
+        when "Ink"         then Ink.names
+        else                    [] of String
         end
       return message if values.empty?
       # Name the version: this list is authoritative only for the build that
       # printed it, and a stale image rejecting a style that does exist is
       # exactly the error that reads as "your config is wrong".
-      "unknown value #{match[2]} (expected one of: #{values.map(&.downcase).join(", ")}) " \
+      field = match[1] == "HoverEffect" ? "`interaction.hover`: " : ""
+      "#{field}unknown value #{match[2]} (expected one of: #{values.map(&.downcase).join(", ")}) " \
       "— reported by contributor-mural v#{VERSION}"
     end
 
@@ -519,6 +522,21 @@ module ContributorMural
 
     def self.to_yaml(value : Float64, yaml : YAML::Nodes::Builder) : Nil
       value.to_yaml(yaml)
+    end
+  end
+
+  enum HoverEffect
+    None
+    Spotlight
+  end
+
+  class InteractionConfig
+    include YAML::Serializable
+    include YAML::Serializable::Strict
+
+    property hover : HoverEffect = HoverEffect::None
+
+    def initialize
     end
   end
 

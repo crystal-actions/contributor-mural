@@ -80,6 +80,19 @@ module ContributorMural::Renderers
       @config.voronoi.outline? ? ".mural-cell{stroke:#{palette.label_color}}" : ""
     end
 
+    protected def defs(io : String::Builder) : Nil
+      return unless spotlight?
+      # The optional outlines painted over the cells must not intercept clicks.
+      io << <<-CSS
+        <style>
+          .mural-spotlight > polygon { pointer-events: none }
+          .mural-spotlight > a:focus-visible:has(> .mural-focus) { outline: none }
+          .mural-spotlight > a:focus-visible > .mural-focus { stroke: #0969da; stroke-width: 5; stroke-linejoin: round }
+        </style>
+
+        CSS
+    end
+
     protected def block_size(users : Array(EmbeddedUser)) : {Float64, Float64}
       width, height, _rows = frame(users.size)
       {width, height}
@@ -106,14 +119,22 @@ module ContributorMural::Renderers
 
       io << "  <defs>\n"
       cells.each do |polygon|
-        io << %(    <clipPath id="#{CLIP_PREFIX}#{@next_cell}"><polygon points="#{outline(polygon, y_offset)}"/></clipPath>\n)
+        edge = spotlight? ? %( id="mural-edge-#{@next_cell}") : ""
+        io << %(    <clipPath id="#{CLIP_PREFIX}#{@next_cell}"><polygon points="#{outline(polygon, y_offset)}"#{edge}/></clipPath>\n)
         @next_cell += 1
       end
       io << "  </defs>\n"
 
       users.each_with_index do |user, index|
         x, y, side = cover(cells[index])
-        linked(io, user) { avatar(io, user, x, y + y_offset, side, side, "#{CLIP_PREFIX}#{first + index}") }
+        linked(io, user) do
+          avatar(io, user, x, y + y_offset, side, side, "#{CLIP_PREFIX}#{first + index}")
+          # An outline around the square image reaches into adjacent cells.
+          # Trace the clip polygon instead, without extending the hit area.
+          if spotlight?
+            io << %(    <use class="mural-focus" href="#mural-edge-#{first + index}" fill="none" pointer-events="none"/>\n)
+          end
+        end
       end
 
       if @config.voronoi.outline?

@@ -5,19 +5,38 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — f
 an action, the "public API" is the config schema, the action inputs and outputs,
 and the generated files.
 
-## Unreleased
+## v1.8.0
 
 ### Added
 
-- Set `interaction.hover: spotlight` to highlight linked avatars on hover and
-  keyboard focus in interactive SVGs.
+- Set `interaction.hover: spotlight` to dim other avatars when a link is hovered
+  or focused with the keyboard. Voronoi focus outlines follow the cell edges.
+  The effect respects reduced motion and is off by default. README images and
+  PNG exports stay unchanged.
 
 ### Fixed
 
-- Balance `grid.columns: auto` across three or more rows and give tied
-  contributors the same base star size and glow in `constellation`.
-- Recalculate Voronoi ranks and stencil and silhouette avatar fetch sizes
-  when a renderer is reused with a different user list.
+- Detect file and directory conflicts and dangling parent symlinks before
+  fetching avatars or writing any output. If a later path has one of these
+  conflicts, earlier murals stay untouched.
+- Follow up to five same-origin GitHub REST API redirects per request so
+  renamed repositories keep working across paginated results.
+- Check local avatar contents and detect raster formats even when the file
+  extension is wrong. Non-image files now follow the same missing-avatar
+  handling as failed downloads.
+- Balance `grid.columns: auto` across three or more rows so row lengths differ
+  by at most one. Fixed column counts keep their existing layout.
+- Give contributors with equal weights the same base star size and glow in
+  `constellation`, regardless of login order.
+- Clear old `voronoi` weight ranks and recalculate avatar fetch sizes for
+  `stencil` and `silhouette` when reusing a renderer with a new user list.
+
+### Documentation
+
+- Explain [how to reduce automated mural updates](README.md#reducing-automated-mural-updates)
+  when small changes in contribution counts move Voronoi cell boundaries.
+- Document [interactive SVG embedding](README.md#interactive-svgs) and which
+  features work in standalone SVGs, inline HTML, `<object>` and `<img>`.
 
 ## v1.7.0
 

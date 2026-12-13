@@ -64,6 +64,20 @@ private def regular_config(gap : Int32, influence : Float64) : String
 end
 
 describe ContributorMural::Renderers::Voronoi do
+  it "discards earlier weight ranks when the next wall has only ties" do
+    config = ContributorMural::Config.parse("style: voronoi\n#{ranked_users(3)}")
+    renderer = ContributorMural::Renderer.for(config.style, config)
+    renderer.prepare(ContributorMural::Resolver.resolve(config))
+    config.users.each(&.weight=(1))
+    users = ContributorMural::Resolver.resolve(config)
+    renderer.prepare(users)
+    embedded, _ = ContributorMural::Embedder.new(FakeAvatarSource.new)
+      .embed(users, renderer, fail_on_missing: false)
+    fresh = ContributorMural::Renderer.for(config.style, config)
+    fresh.prepare(users)
+    cells(renderer.render(embedded)).should eq(cells(fresh.render(embedded)))
+  end
+
   it "traces each cell for keyboard focus without changing the clip or hit area" do
     yaml = <<-YAML
       style: voronoi

@@ -12,6 +12,13 @@ and the generated files.
 - Set `interaction.hover: spotlight` to highlight linked avatars on hover and
   keyboard focus in interactive SVGs.
 
+### Fixed
+
+- Balance `grid.columns: auto` across three or more rows and give tied
+  contributors the same base star size and glow in `constellation`.
+- Recalculate Voronoi ranks and stencil and silhouette avatar fetch sizes
+  when a renderer is reused with a different user list.
+
 ## v1.7.0
 
 ### Added

@@ -48,11 +48,45 @@ private def assert_gap(placed : Array({Float64, Float64, Float64}), gap : Float6
 end
 
 describe ContributorMural::Renderers::Constellation do
+  it "gives tied stars the same size and halo regardless of login order" do
+    svg = render_constellation(<<-YAML)
+      style: constellation
+      sort: none
+      users:
+        - {login: zulu, weight: 4}
+        - {login: leader, weight: 8}
+        - {login: alpha, weight: 4}
+        - {login: tail, weight: 1}
+      YAML
+    sizes = stars(svg).map(&.[2])
+    sizes[0].should eq(sizes[2])
+    sizes[0].should be < sizes[1]
+    sizes[0].should be > sizes[3]
+    halos = svg.scan(/<circle [^>]*r="([0-9.]+)" fill="url\(#star-glow\)"/).map(&.[1])
+    halos.size.should eq(4)
+    halos[0].should eq(halos[2])
+  end
+
   it "renders the constellation golden file" do
     svg = render_constellation("style: constellation\n#{constellation_users(12)}")
     svg.should contain(%(clip-path="url(#star-clip)"))
     svg.should contain(%(<radialGradient id="star-glow">))
     Golden.assert("constellation.svg", svg)
+  end
+
+  it "applies individual scale after assigning equal weights a shared rank" do
+    svg = render_constellation(<<-YAML)
+      style: constellation
+      sort: none
+      users:
+        - {login: alpha}
+        - {login: bravo, scale: 2}
+        - {login: charlie}
+      YAML
+    placed = stars(svg)
+    placed[0][2].should eq(placed[2][2])
+    placed[1][2].should be_close(2 * placed[0][2], 0.02)
+    assert_gap(placed, 12.0)
   end
 
   # The lattice is the guarantee: each star keeps to its own cell inset by

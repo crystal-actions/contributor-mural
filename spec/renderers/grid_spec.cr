@@ -271,6 +271,24 @@ describe ContributorMural::Renderers::Grid do
     rows(render(auto_config(11))).should eq([6, 5])
     rows(render(auto_config(16))).should eq([8, 8])
   end
+
+  it "distributes spare cells across all auto rows without reordering users" do
+    [22, 33, 91, 101].each do |count|
+      svg = render(auto_config(count))
+      lengths = rows(svg)
+      lengths.size.should eq((count + 9) // 10)
+      lengths.max.should be <= 10
+      (lengths.max - lengths.min).should be <= 1
+      lengths.should eq(lengths.sort.reverse!)
+      svg.scan(/<title>user(\d+)<\/title>/).map(&.[1].to_i).should eq((1..count).to_a)
+    end
+  end
+
+  it "still fills every fixed row before starting the next" do
+    config = auto_config(22)
+    config.grid.columns = ContributorMural::ColumnCount.new(8)
+    rows(render(config)).should eq([8, 8, 6])
+  end
 end
 
 # People per row, top row first, read off the drawn avatars rather than the

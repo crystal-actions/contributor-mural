@@ -49,6 +49,7 @@ module ContributorMural::Renderers
     # like one with 2x, so an outlier can never distort the geometry. All-equal
     # weights leave the table empty, which reduces to a plain Voronoi.
     def prepare(users : Array(ResolvedUser)) : Nil
+      @ranks.clear
       @section_sizes = users.flat_map(&.sections).tally.values
       distinct = users.map(&.weight).uniq!.sort!
       return if distinct.size <= 1

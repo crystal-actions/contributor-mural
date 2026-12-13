@@ -32,10 +32,14 @@ module ContributorMural::Renderers
       shape_clip(io, CLIP_ID, @config.grid.shape)
     end
 
+    private def dimensions(count : Int32) : {Int32, Int32}
+      cols = @config.grid.columns_for(count)
+      {cols, (count + cols - 1) // cols}
+    end
+
     protected def block_size(users : Array(EmbeddedUser)) : {Float64, Float64}
       grid = @config.grid
-      cols = grid.columns_for(users.size)
-      rows = (users.size + cols - 1) // cols
+      cols, rows = dimensions(users.size)
       cell_h = grid.avatar_size + label_height(users)
       width = cols * grid.avatar_size + (cols - 1) * spacing(users) + 2 * grid.margin
       height = rows * cell_h + (rows + 1) * grid.margin
@@ -46,15 +50,13 @@ module ContributorMural::Renderers
 
     protected def draw_block(io : String::Builder, users : Array(EmbeddedUser), y_offset : Float64) : Nil
       grid = @config.grid
-      cols = grid.columns_for(users.size)
       cell_w = grid.avatar_size
       cell_h = grid.avatar_size + label_height(users)
       clipped = !grid.shape.square?
       gutter = gutter_for(users)
       spacing = spacing(users)
 
-      users.each_with_index do |user, index|
-        row, col = index.divmod(cols)
+      each_cell(users) do |user, row, col|
         x = gutter + grid.margin + col * (cell_w + spacing)
         y = grid.margin + row * (cell_h + grid.margin) + y_offset
 
@@ -67,6 +69,21 @@ module ContributorMural::Renderers
               io << %(    <text x="#{SVG.num(center)}" y="#{SVG.num(y + grid.avatar_size + 26)}" text-anchor="middle" font-family="#{SVG.escape(theme.font_family)}" font-size="9" #{role_paint}>#{SVG.escape(role)}</text>\n)
             end
           end
+        end
+      end
+    end
+
+    # Auto rows share the empty cells, one per row at the bottom. A fixed
+    # column count still puts all the empty cells in the last row.
+    private def each_cell(users : Array(EmbeddedUser), & : EmbeddedUser, Int32, Int32 ->) : Nil
+      cols, rows = dimensions(users.size)
+      short_rows = @config.grid.columns.auto? ? rows * cols - users.size : 0
+      index = 0
+      rows.times do |row|
+        width = row < rows - short_rows ? cols : cols - 1
+        Math.min(width, users.size - index).times do |col|
+          yield users[index], row, col
+          index += 1
         end
       end
     end

@@ -72,6 +72,16 @@ end
 describe ContributorMural::Renderers::Silhouette do
   capacity = mask.cells.size
 
+  it "recomputes fetch sizes when a previously full-size avatar shares its pixel" do
+    config = ContributorMural::Config.parse("style: silhouette\n#{ranked_users(2)}")
+    renderer = ContributorMural::Renderer.for(config.style, config, mask: mask("#"))
+    users = ContributorMural::Resolver.resolve(config)
+    renderer.prepare(users.first(1))
+    renderer.fetch_size(users.first).should eq(40)
+    renderer.prepare(users)
+    users.map { |user| renderer.fetch_size(user) }.should eq([20, 20])
+  end
+
   it "renders the silhouette golden file" do
     svg = render_silhouette(6)
     svg.should contain(%(clip-path="url(#silhouette-clip)"))

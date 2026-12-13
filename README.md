@@ -133,9 +133,9 @@ grid:
 
 **`columns: auto`** lets the headcount pick the width, so a growing wall does not have to
 be re-tuned by hand: it stays a single row until `max_columns`, then splits into the fewest
-rows that hold everyone and shares them out evenly — eleven people are 6 and 5 rather than
-10 and a lone face underneath. Either way the number is a ceiling rather than a promise:
-three people have never been drawn four columns wide.
+rows that hold everyone and shares them out evenly. With the default cap of 10,
+eleven people split into rows of 6 and 5, and 22 split into 8, 7 and 7.
+With a fixed column count, each row fills up before the next one starts.
 
 **`shape`**
 
@@ -404,8 +404,10 @@ rather than a URL, so the mural only changes when something in the repository do
 
 ### Constellation
 
-A night sky: every contributor is a star whose size and glow follow their rank, near
-neighbours join up into constellations, and tiny dust stars fill the dark between them.
+A night sky where each contributor is a star. Rank determines size and glow.
+Equal weights give stars the same size and glow before any individual
+`scale` adjustment. Near neighbours join up into
+constellations, and tiny dust stars fill the dark between them.
 Best over a dark background — try `preset: midnight`.
 
 ```yaml

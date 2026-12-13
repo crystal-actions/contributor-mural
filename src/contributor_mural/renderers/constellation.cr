@@ -41,10 +41,10 @@ module ContributorMural::Renderers
     # the long tail stays a uniform field of faint stars.
     def prepare(users : Array(ResolvedUser)) : Nil
       constellation = @config.constellation
-      ranked = users.sort_by { |user| {-user.weight, user.login.downcase} }
-      last = Math.max(ranked.size - 1, 1)
-      ranked.each_with_index do |user, index|
-        t = (index / last.to_f) ** 0.45
+      places = weight_places(users)
+      last = Math.max(users.size - 1, 1)
+      users.each do |user|
+        t = (places[user.login] / last.to_f) ** 0.45
         size = constellation.max_size - (constellation.max_size - constellation.min_size) * t
         @sizes[user.login] = size * user.scale
         @glows[user.login] = 1.0 - t

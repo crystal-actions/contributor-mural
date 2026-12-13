@@ -183,6 +183,8 @@ describe ContributorMural::Renderers::Stencil do
     config = ContributorMural::Config.parse(word("HI", capacity + 1))
     users = ContributorMural::Resolver.resolve(config)
     renderer = ContributorMural::Renderer.for(ContributorMural::Style::Stencil, config)
+    # The extra person splits a pixel that previously held one full-size face.
+    renderer.prepare(users.first(capacity))
     renderer.prepare(users)
 
     # The one shared pixel halves its avatars; everyone else stays full size.

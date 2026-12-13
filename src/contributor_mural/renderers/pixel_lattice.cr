@@ -41,6 +41,7 @@ module ContributorMural::Renderers
     # fetch follows the largest, since a face drawn smaller than it was fetched
     # is only wasted bytes and one drawn larger is blurred.
     def prepare(users : Array(ResolvedUser)) : Nil
+      @sizes.clear
       pixels, _columns, _rows = layout
       capacity = pixels.size
       return if capacity.zero?

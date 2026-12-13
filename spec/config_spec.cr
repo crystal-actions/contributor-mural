@@ -22,6 +22,7 @@ describe ContributorMural::Config do
       config.theme.light_palette.background.should eq("transparent")
       config.theme.dark_palette.label_color.should eq("#8b949e")
       config.png.scale.should eq(2.0)
+      config.interaction.hover.none?.should be_true
       config.render_targets.should eq([{"CONTRIBUTOR_MURAL.svg", ContributorMural::Style::Grid, nil}])
     end
 
@@ -42,11 +43,21 @@ describe ContributorMural::Config do
       config.grid.shape.should eq(ContributorMural::Shape::Rounded)
       config.grid.show_names?.should be_false
       config.mosaic.tiers.should eq([4, 2, 1])
+      config.interaction.hover.spotlight?.should be_true
       config.render_targets.should eq([
         {"docs/grid.svg", ContributorMural::Style::Grid, nil},
         {"docs/hex.svg", ContributorMural::Style::Honeycomb, nil},
         {"docs/wall.png", ContributorMural::Style::Mosaic, ContributorMural::ThemeMode::Dark},
       ])
+    end
+
+    it "reports the hover key and its choices and rejects unknown interaction keys" do
+      expect_raises(ContributorMural::ConfigError, /interaction\.hover.*zoom.*none, spotlight/) do
+        ContributorMural::Config.parse("interaction: {hover: zoom}")
+      end
+      expect_raises(ContributorMural::ConfigError, /hovr/) do
+        ContributorMural::Config.parse("interaction: {hovr: spotlight}")
+      end
     end
 
     it "fails when the file does not exist" do

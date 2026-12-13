@@ -7,6 +7,11 @@ and the generated files.
 
 ## Unreleased
 
+### Added
+
+- Set `interaction.hover: spotlight` to highlight linked avatars on hover and
+  keyboard focus in interactive SVGs.
+
 ## v1.7.0
 
 ### Added

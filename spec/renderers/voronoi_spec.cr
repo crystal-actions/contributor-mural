@@ -64,6 +64,41 @@ private def regular_config(gap : Int32, influence : Float64) : String
 end
 
 describe ContributorMural::Renderers::Voronoi do
+  it "traces each cell for keyboard focus without changing the clip or hit area" do
+    yaml = <<-YAML
+      style: voronoi
+      groups: [Core, Thanks]
+      users:
+        - login: alpha
+          group: Core
+          also_in: [Thanks]
+        - login: bravo
+          group: Core
+      YAML
+    original = render_voronoi(yaml)
+    svg = render_voronoi("#{yaml}\ninteraction: {hover: spotlight}")
+    cells(svg).should eq(cells(original))
+    cells(svg).size.should eq(3)
+    svg.should contain("a:focus-visible > .mural-focus { stroke:")
+    3.times do |index|
+      svg.should contain(%(id="mural-edge-#{index}"))
+      svg.should contain(%(<use class="mural-focus" href="#mural-edge-#{index}" fill="none" pointer-events="none"/>))
+    end
+  end
+
+  it "rasterizes the same PNG with and without spotlight" do
+    users = %w[ell square-on-clear].map do |name|
+      png = File.read(SpecHelper.fixture("silhouette", "#{name}.png"))
+      ContributorMural::EmbeddedUser.new(ContributorMural::ResolvedUser.new(name), "data:image/png;base64,#{Base64.strict_encode(png)}")
+    end
+    config = ContributorMural::Config.parse("voronoi: {width: 128, cell_size: 64, outline: true}")
+    renderer = ContributorMural::Renderers::Voronoi.new(config, ContributorMural::ThemeMode::Light)
+    rasterizer = ContributorMural::RsvgRasterizer.new
+    original = rasterizer.rasterize(renderer.render(users), 1.0)
+    config.interaction.hover = ContributorMural::HoverEffect::Spotlight
+    rasterizer.rasterize(renderer.render(users), 1.0).should eq(original)
+  end
+
   # The gap is bounded by `cell_size`, but `rows` sets the pitch: one row of
   # 64 made 11px cells, and a 12px gap cut most of them to nothing.
   it "keeps a gap the cells can hold when `rows` sets the pitch" do

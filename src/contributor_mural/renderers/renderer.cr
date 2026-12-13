@@ -76,7 +76,8 @@ module ContributorMural
       end
 
       @last_size = {width, height}
-      SVG.document(width, height) do |io|
+      SVG.document(width, height, spotlight? ? "mural-spotlight" : nil) do |io|
+        io << SPOTLIGHT_CSS << '\n' if spotlight?
         chrome(io)
         face_defs(io)
         defs(io)
@@ -252,6 +253,26 @@ module ContributorMural
     protected def title_paint : String
       mode.auto? ? %(class="mural-title") : %(fill="#{SVG.escape(palette.title_color)}")
     end
+
+    protected def spotlight? : Bool
+      @config.interaction.hover.spotlight?
+    end
+
+    # Only a link can activate the effect. Hovering the SVG itself includes
+    # gaps, and touch browsers can keep :hover set after a tap.
+    private SPOTLIGHT_CSS = <<-CSS
+      <style>
+        .mural-spotlight > a { cursor: pointer; transition: opacity 150ms ease }
+        .mural-spotlight > a:focus-visible { outline: 3px solid #0969da; outline-offset: -3px }
+        .mural-spotlight:has(> a:focus-visible) > a:not(:focus-visible, :hover) { opacity: .6 }
+        @media (hover: hover) {
+          .mural-spotlight:has(> a:hover) > a:not(:hover, :focus-visible) { opacity: .6 }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .mural-spotlight > a { transition: none }
+        }
+      </style>
+      CSS
 
     # Theme style block (auto mode) and background rect.
     private def chrome(io : String::Builder) : Nil

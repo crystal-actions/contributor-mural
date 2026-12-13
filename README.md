@@ -41,6 +41,7 @@ SVG art and commits it to your repository.
 - [Quick start](#quick-start)
 - [Styles](#styles) — [grid](#grid) · [honeycomb](#honeycomb) · [mosaic](#mosaic) · [spiral](#spiral) · [orbit](#orbit) · [voronoi](#voronoi) · [stencil](#stencil) · [silhouette](#silhouette) · [constellation](#constellation) · [skyline](#skyline) · [metro](#metro) · [pebble](#pebble)
 - [Theme](#theme)
+- [Interactive SVGs](#interactive-svgs)
 - [Sections and roles](#sections-and-roles)
 - [Emphasising a person](#emphasising-a-person)
 - [Sources](#sources)
@@ -564,6 +565,32 @@ theme:
     title_color: "#e6edf3"
   font_family: "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 ```
+
+## Interactive SVGs
+
+Every avatar links to a GitHub profile or its custom `link` and shows the person's
+name and role in a tooltip. To highlight the link under the pointer or keyboard
+focus, add this top-level block to any style. The default is `hover: none`.
+
+```yaml
+interaction:
+  hover: spotlight
+```
+
+Hover over an avatar or press Tab to keep it bright while the other links dim.
+Keyboard focus also draws a visible outline. Press Enter or tap once to open the
+link. Gaps between avatars don't trigger the effect. The 150 ms fade respects
+the viewer's reduced motion setting.
+
+Open the SVG directly, inline it in HTML, or embed it as a document on your site.
+
+```html
+<object type="image/svg+xml" data="wall.svg">Contributors</object>
+```
+
+The dimming effect needs a browser with CSS `:has()` support. GitHub README
+images (`![](wall.svg)`), other `<img>` embeds and PNG exports are static.
+They show the full mural without individual links, tooltips or highlighting.
 
 ## Sections and roles
 
@@ -1175,6 +1202,9 @@ theme:
     label_color: "#8b949e"
   font_family: "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 
+interaction:
+  hover: none               # none | spotlight (includes keyboard focus)
+
 png:
   scale: 2                  # rasterization zoom for .png outputs
 ```
@@ -1212,9 +1242,6 @@ those messages name their version too.
   path you pass as `config`) does not exist. Unknown keys are errors, not warnings.
 - The workflow needs `permissions: contents: write` to push the generated file, and a
   `concurrency` group avoids racing pushes on busy repositories.
-- Avatars link to profiles and carry name/role tooltips, but a README embed
-  (`![](wall.svg)`) renders as an `<img>`, where neither is active. Open the SVG
-  directly — or inline it — to get links.
 - `members` returns public organization members only; a token with `read:org` is needed
   for the rest. Stargazers arrive oldest-first with no weight, so under the default
   `sort: weight` they trail contributors — use `sort: none` to keep the API order.

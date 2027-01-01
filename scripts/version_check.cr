@@ -4,7 +4,7 @@ require "./version"
 #
 # `spec/version_spec.cr` covers the shard/VERSION pair on every `crystal spec`
 # for the tightest possible loop; this is the full sweep, including the README
-# and the changelog, and is what CI and `just vc` run.
+# and the changelog, and is what CI and `ruto vc` run.
 
 found = Version::SITES.map { |site| {site, Version.read(site)} }
 width = Version::SITES.max_of(&.path.size)
@@ -26,7 +26,7 @@ if versions.size > 1
   STDERR.puts "\nversions disagree: #{versions.join(", ")}"
   missing = found.select { |_site, version| version.nil? }.map { |site, _| site.path }
   STDERR.puts "could not read: #{missing.join(", ")}" unless missing.empty?
-  STDERR.puts "run `just vu` to set them all at once"
+  STDERR.puts "run `ruto vu` to set them all at once"
   failed = true
 end
 

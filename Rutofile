@@ -1,0 +1,67 @@
+# @group build
+# @alias b
+# Build the binary (also the local CLI).
+build [shards]:
+    shards install
+    shards build
+
+# @group build
+# Remove build artifacts and dependencies.
+clean:
+    rm -rf bin/ lib/
+
+# @group development
+# @alias t
+# Run the tests.
+test [crystal]:
+    crystal spec
+
+# @group development
+# @alias c
+# Format and lint without changing anything — what CI runs.
+check [crystal]: version-check _ameba
+    crystal tool format --check
+    bin/ameba src spec scripts
+
+# @group development
+# Auto-format and apply the lint fixes it can.
+fix [crystal]: _ameba
+    crystal tool format
+    bin/ameba src spec scripts --fix
+
+# Build the local Ameba executable if missing.
+_ameba [crystal]:
+    ? test -x bin/ameba
+    mkdir -p bin
+    crystal build lib/ameba/bin/ameba.cr -o bin/ameba --release
+
+# @group development
+# Re-record the renderer golden files, then read the diff before committing.
+golden [crystal, git]:
+    UPDATE_GOLDEN=1 crystal spec
+    git diff --stat spec/fixtures/golden
+
+# @group documents
+# Regenerate the README gallery. Needs network — avatars come from github.com.
+examples:
+    [ -x bin/contributor-mural ] || ruto build
+    bin/contributor-mural -c examples/showcase.yml
+    for config in examples/variants/*.yml; do bin/contributor-mural -c "$config" || exit 1; done
+
+# @group documents
+# Render without committing. Pass -- CONFIG OWNER/REPO to override defaults.
+render [docker, gh]:
+    # Keep GITHUB_ACTIONS unset and explicitly disable commits.
+    INPUT_TOKEN="$(gh auth token)" || exit 1; export INPUT_TOKEN; docker run --rm -v "$PWD:/github/workspace" -w /github/workspace -e "GITHUB_REPOSITORY=${2-crystal-actions/contributor-mural}" -e "INPUT_CONFIG=${1-.github/contributor-mural.yml}" -e INPUT_NO_COMMIT=true -e INPUT_TOKEN ghcr.io/crystal-actions/contributor-mural:v1
+
+# @group release
+# @alias vc
+# Report the version every file claims, and fail if they disagree.
+version-check [crystal]:
+    crystal run scripts/version_check.cr
+
+# @group release
+# @alias vu
+# Set the version and open a changelog section. Pass -- X.Y.Z or use the prompt.
+version-update [crystal]:
+    crystal run scripts/version_update.cr -- "$@"

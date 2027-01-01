@@ -21,18 +21,17 @@ shards build
 bin/contributor-mural -c examples/showcase.yml   # regenerates examples/*.svg
 ```
 
-There is a [`just`](https://just.systems) file for the tasks below, if you would rather
-not remember them — `just --list` shows everything. Nothing requires it; every recipe is
-the plain command it wraps.
+Run `ruto --list` to see the tasks in the [Rutofile](Rutofile).
+[Ruto](https://github.com/hahwul/ruto) is optional. You can also run the underlying commands directly.
 
 ```bash
-just build          # b
-just test           # t
-just check          # c — format, lint, and version consistency: what CI runs
-just fix            # format and apply the lint fixes it can
-just golden         # re-record the renderer golden files
-just examples       # regenerate the README gallery
-just render         # run a config through the action image, committing nothing
+ruto build          # b
+ruto test           # t
+ruto check          # c — format, lint, and version consistency: what CI runs
+ruto fix            # format and apply the lint fixes it can
+ruto golden         # re-record the renderer golden files
+ruto examples       # regenerate the README gallery
+ruto render         # run a config through the action image, committing nothing
 ```
 
 ## The README gallery
@@ -68,7 +67,7 @@ crystal spec
 crystal run scripts/version_check.cr
 ```
 
-Or `just fix && just check && just test`.
+Or `ruto fix && ruto check && ruto test`.
 
 CI runs the same, plus a Docker build and a job that runs the action through
 `action.yml` the way a consumer does.
@@ -83,14 +82,14 @@ listed the shipped styles as unreleased.
 So the version lives in several files, and one command sets them all:
 
 ```bash
-just vu 1.2.0     # or: crystal run scripts/version_update.cr -- 1.2.0
+ruto vu -- 1.2.0     # or: crystal run scripts/version_update.cr -- 1.2.0
 ```
 
 That rewrites `shard.yml`, `src/contributor_mural/version.cr`, and the README's
 pinning table and banner example, then opens a `## v1.2.0` section at the top of
 the changelog's release list for you to write the notes under.
 
-`just vc` reports what every file claims and fails if they disagree, or if the
+`ruto vc` reports what every file claims and fails if they disagree, or if the
 current version has no changelog section. It runs in CI, and the release
 workflow independently refuses to publish a tag that disagrees with `VERSION` —
 so a forgotten bump fails before it can produce a release that misreports
